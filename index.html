@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全軍破敵：幕府將軍貳 — 戰國繪卷 3D 網頁版</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- Global Floating Top-Right Utility Bar -->
+  <div id="global-utility-bar" aria-label="全域功能列">
+    <button id="btn-open-encyclopedia" class="lacquer-btn utility-btn" type="button" title="查閱兵種、建築與戰國兵法">
+      📜 兵法百科
+    </button>
+    <button id="btn-audio-toggle" class="lacquer-btn utility-btn" type="button" title="切換雅樂與戰場音效">
+      🔊 雅樂・戰鼓
+    </button>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 1: MAIN MENU
+       ========================================================= -->
+  <section id="main-menu-screen" class="screen active">
+    <div class="menu-backdrop-pattern" aria-hidden="true"></div>
+    <div class="menu-shell">
+      <header class="menu-hero">
+        <div class="hero-crest" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="crest-svg">
+            <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="2.2" opacity="0.7" />
+            <circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity="0.55" />
+            <polygon points="60,12 72,44 106,44 79,65 89,98 60,78 31,98 41,65 14,44 48,44" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="60" cy="60" r="14" fill="currentColor" opacity="0.22" />
+            <text x="60" y="67" text-anchor="middle" font-size="20" fill="currentColor" font-weight="700">幕</text>
+          </svg>
+        </div>
+        <div class="hero-titles">
+          <div class="hero-kicker">戰國亂世・天下布武</div>
+          <h1 class="hero-title">幕府將軍 貳</h1>
+          <p class="hero-subtitle">全軍破敵・戰國繪卷 — 大戰略與 3D 即時合戰</p>
+        </div>
+        <div class="hero-seal" aria-hidden="true">征夷大將軍</div>
+      </header>
+
+      <!-- Mode Switch Tabs -->
+      <nav class="menu-tabs" role="tablist" aria-label="遊戲模式切換">
+        <button id="tab-mode-campaign" class="menu-tab active" type="button" role="tab" aria-selected="true">
+          🏯 天下布武・大戰役
+        </button>
+        <button id="tab-mode-custom" class="menu-tab" type="button" role="tab" aria-selected="false">
+          ⚔️ 歷史合戰・3D 沙盒
+        </button>
+      </nav>
+
+      <!-- Panel A: Grand Campaign Clan Selection -->
+      <div id="menu-campaign-panel" class="menu-panel">
+        <div class="campaign-select-grid">
+          <div class="clan-cards-wrap">
+            <div class="section-heading">
+              <span class="heading-ornament">◆</span>
+              <h2>擇一氏族・起兵爭雄</h2>
+              <span class="heading-sub">四方大名各有家風與專屬兵種</span>
+            </div>
+            <div id="clan-select-cards" class="clan-grid">
+              <!-- Populated dynamically by main.js -->
+            </div>
+          </div>
+
+          <aside class="clan-detail-wrap washi-scroll">
+            <div id="selected-clan-detail" class="clan-detail-body">
+              <!-- Populated dynamically by main.js -->
+            </div>
+            <div class="clan-detail-footer">
+              <button id="btn-start-campaign" class="vermilion-gold-btn cta-large" type="button">
+                出陣・開啟戰國霸業
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Panel B: Historical Battles & 3D Custom Sandbox -->
+      <div id="menu-custom-panel" class="menu-panel hidden">
+        <div class="custom-battle-grid">
+          <div class="historical-wrap">
+            <div class="section-heading">
+              <span class="heading-ornament">◆</span>
+              <h2>名戰繪卷・歷史合戰</h2>
+              <span class="heading-sub">重現桶狹間、川中島、長篠、關原等決定性戰役</span>
+            </div>
+            <div id="historical-battle-cards" class="historical-cards-grid">
+              <!-- Populated dynamically by main.js -->
+            </div>
+          </div>
+
+          <aside class="sandbox-wrap washi-scroll">
+            <div class="section-heading ink-heading">
+              <span class="heading-ornament">⚔</span>
+              <h2>自由合戰・3D 沙盒布陣</h2>
+            </div>
+            <div class="sandbox-form">
+              <div class="form-field">
+                <label for="custom-player-clan">我軍大名家</label>
+                <select id="custom-player-clan" class="lacquer-select">
+                  <option value="oda">織田家（尾張・鐵砲與長槍足輕）</option>
+                  <option value="takeda">武田家（甲斐・赤備騎兵突擊）</option>
+                  <option value="uesugi">上杉家（越後・毘沙門天僧兵）</option>
+                  <option value="shimazu">島津家（薩摩・示現流武士）</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="custom-enemy-clan">敵軍大名家</label>
+                <select id="custom-enemy-clan" class="lacquer-select">
+                  <option value="takeda">武田家（甲斐之虎）</option>
+                  <option value="oda">織田家（第六天魔王）</option>
+                  <option value="uesugi">上杉家（越後之龍）</option>
+                  <option value="shimazu">島津家（薩摩雄獅）</option>
+                </select>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="custom-season">戰場季節氣候</label>
+                  <select id="custom-season" class="lacquer-select">
+                    <option value="spring">春・櫻舞晴空</option>
+                    <option value="summer">夏・烈日炎風</option>
+                    <option value="autumn">秋・楓紅肅殺</option>
+                    <option value="winter">冬・飛雪寒霜</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="custom-army-size">軍勢規模</label>
+                  <select id="custom-army-size" class="lacquer-select">
+                    <option value="standard" selected>8隊標準合戰</option>
+                    <option value="large">11隊大規模決戰</option>
+                  </select>
+                </div>
+              </div>
+              <div class="sandbox-tip">
+                進入 3D 戰場後可於「布陣階段」調整各部隊方陣寬度與朝向，再吹響法螺貝開戰！
+              </div>
+              <button id="btn-start-custom-battle" class="vermilion-gold-btn cta-large" type="button">
+                進入 3D 戰場排兵布陣
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCREEN 2: GRAND CAMPAIGN STRATEGY MAP
+       ========================================================= -->
+  <section id="campaign-screen" class="screen hidden">
+    <header id="campaign-topbar" class="lacquer-bar">
+      <div class="topbar-left">
+        <div id="camp-clan-badge" class="clan-badge">織田家</div>
+        <div class="stat-pill" title="當前年代與季節">
+          <span class="stat-icon">🌸</span>
+          <span id="camp-year-season">1560年 春</span>
+        </div>
+        <div class="stat-pill koku-pill" title="國庫石高與每季淨收支">
+          <span class="stat-icon">🌾</span>
+          <span id="camp-koku">石高: 3,000</span>
+        </div>
+        <div class="stat-pill food-pill" title="全領地餘糧（負數將引發饑荒與暴動）">
+          <span class="stat-icon">🍚</span>
+          <span id="camp-food">餘糧: +2</span>
+        </div>
+        <div class="stat-pill" title="佔領令制國數與幕府勝利目標">
+          <span class="stat-icon">🏯</span>
+          <span id="camp-provinces-count">領國: 1 / 12</span>
+        </div>
+        <div id="camp-fame-wrap" class="fame-meter-wrap" title="威望達到頂峰將觸發足利幕府討伐令「幕府包圍網」">
+          <div class="fame-meter-track">
+            <div id="camp-fame-bar-fill" class="fame-meter-fill" style="width: 12%;"></div>
+          </div>
+          <span id="camp-fame-label" class="fame-label">威望：無名小豪 (15/100)</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-camp-arts" class="lacquer-btn" type="button">☯️ 藝道研發</button>
+        <button id="btn-camp-diplomacy" class="lacquer-btn" type="button">📜 外交</button>
+        <button id="btn-camp-menu" class="lacquer-btn" type="button">🏠 主選單</button>
+      </div>
+    </header>
+
+    <div id="campaign-workspace">
+      <!-- Interactive 2D Strategy Map Canvas -->
+      <div id="campaign-map-wrap">
+        <canvas id="campaign-canvas"></canvas>
+
+        <!-- Map Zoom & Recenter Controls -->
+        <div class="map-controls" aria-label="地圖縮放控制">
+          <button id="btn-map-zoom-in" class="map-ctrl-btn" type="button" title="放大地圖">+</button>
+          <button id="btn-map-zoom-out" class="map-ctrl-btn" type="button" title="縮小地圖">−</button>
+          <button id="btn-map-center" class="map-ctrl-btn map-center-btn" type="button" title="置中視角至本城">⌖ 本城</button>
+        </div>
+
+        <!-- Hint Banner -->
+        <div id="campaign-map-hint" class="map-hint-banner">
+          左鍵選取領地・右鍵（或點擊目標領地進軍鈕）移動軍勢與發動合戰
+        </div>
+
+        <!-- Event Toast -->
+        <div id="campaign-event-toast" class="event-toast hidden" role="status"></div>
+
+        <!-- Bottom-Left Collapsible Chronicle Log -->
+        <div id="campaign-log-panel" class="chronicle-panel">
+          <div class="chronicle-header">
+            <span>📜 戰國編年錄</span>
+            <span class="chronicle-sub">軍情大事記</span>
+          </div>
+          <div id="campaign-log-list" class="chronicle-list"></div>
+        </div>
+      </div>
+
+      <!-- Right Washi/Lacquer Inspector Sidebar -->
+      <aside id="campaign-sidebar" class="campaign-sidebar">
+        <div class="sidebar-scroll-area">
+          <!-- Selected Province Panel -->
+          <section id="province-panel" class="washi-panel">
+            <div id="prov-header" class="prov-header">
+              <div class="prov-title-row">
+                <h3>選取一處令制國</h3>
+              </div>
+            </div>
+            <div id="prov-stats" class="prov-stats-grid"></div>
+            <div class="castle-action-row">
+              <button id="btn-upgrade-castle" class="gold-outline-btn" type="button">🏯 擴建城郭</button>
+            </div>
+            <div class="subpanel-block">
+              <h4 class="subpanel-title">城下町設施與普請</h4>
+              <div id="province-buildings" class="buildings-list"></div>
+            </div>
+            <div class="subpanel-block">
+              <h4 class="subpanel-title">興建新設施</h4>
+              <div id="province-build-options" class="build-options-grid"></div>
+            </div>
+          </section>
+
+          <!-- Garrison / Army & Recruitment Panel -->
+          <section id="army-panel" class="washi-panel">
+            <div class="army-panel-header">
+              <h4 class="subpanel-title">⚔️ 駐紮軍勢與徵募</h4>
+              <span id="army-count-badge" class="army-count-badge">0 隊</span>
+            </div>
+            <div id="province-army-units" class="province-army-list"></div>
+            <div class="subpanel-block">
+              <h4 class="subpanel-title">招募兵員（本季）</h4>
+              <div id="province-recruit-options" class="recruit-options-grid"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Turn Footer -->
+        <footer id="campaign-turn-footer" class="campaign-turn-footer">
+          <div class="tax-row">
+            <label for="camp-tax-select">年貢稅率</label>
+            <select id="camp-tax-select" class="lacquer-select compact">
+              <option value="low">輕稅 (民心+6)</option>
+              <option value="normal" selected>常規年貢</option>
+              <option value="high">重稅 (石高+28%, 民心-8)</option>
+            </select>
+          </div>
+          <button id="btn-end-turn" class="vermilion-gold-btn end-turn-btn" type="button">
+            結束本季回合 ⏳
+          </button>
+        </footer>
+      </aside>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCREEN 3: 3D TACTICAL BATTLEFIELD
+       ========================================================= -->
+  <section id="battle-screen" class="screen hidden">
+    <!-- Fullscreen 3D Canvas Host -->
+    <div id="battle-canvas-container"></div>
+
+    <!-- Drag Marquee Selection Box -->
+    <div id="battle-select-box" class="hidden"></div>
+
+    <!-- Top Lacquer Tactical Bar -->
+    <header id="battle-topbar" class="battle-topbar">
+      <div class="battle-top-left">
+        <span id="battle-phase-badge" class="phase-badge">布陣階段</span>
+        <button id="btn-start-deployment-battle" class="vermilion-gold-btn conchs-btn" type="button">
+          📯 吹響法螺貝・開戰！
+        </button>
+      </div>
+
+      <div class="battle-top-center">
+        <div id="battle-bop-wrap" class="bop-wrap" title="雙方戰力對比">
+          <div class="bop-track">
+            <div id="battle-bop-player" class="bop-player" style="width: 50%;"></div>
+            <div id="battle-bop-enemy" class="bop-enemy" style="width: 50%;"></div>
+          </div>
+          <div id="battle-army-counts" class="bop-counts">我軍 0 人 對陣 敵軍 0 人</div>
+        </div>
+      </div>
+
+      <div class="battle-top-right">
+        <div class="speed-group" role="group" aria-label="戰鬥速度">
+          <button id="btn-speed-pause" class="speed-btn" type="button" title="戰術暫停（空白鍵）">⏸</button>
+          <button id="btn-speed-1x" class="speed-btn active" type="button" title="常規速度">一倍</button>
+          <button id="btn-speed-2x" class="speed-btn" type="button" title="二倍加速">二倍</button>
+          <button id="btn-speed-3x" class="speed-btn" type="button" title="三倍疾行">三倍</button>
+        </div>
+        <button id="btn-battle-cinematic" class="lacquer-btn battle-ctrl-btn" type="button" title="鎖定/切換將領近戰跟隨視角">
+          🎥 將領視角
+        </button>
+        <button id="btn-battle-retreat" class="lacquer-btn danger-btn battle-ctrl-btn" type="button" title="撤退或結束戰鬥並結算">
+          🏳️ 撤退/結算
+        </button>
+      </div>
+    </header>
+
+    <!-- Advisor Callout Banner -->
+    <div id="battle-advisor-banner" class="advisor-banner hidden" role="status">
+      <span class="advisor-icon" aria-hidden="true">🏮</span>
+      <div class="advisor-content">
+        <span class="advisor-title">軍師進言</span>
+        <span id="battle-advisor-text" class="advisor-text">主公，請檢閱陣形後鳴貝開戰！</span>
+      </div>
+    </div>
+
+    <!-- Top-Right Minimap & Controls Guide -->
+    <aside id="battle-minimap-panel" class="minimap-panel">
+      <div class="minimap-frame">
+        <canvas id="battle-minimap" width="200" height="200"></canvas>
+      </div>
+      <div id="battle-controls-hint" class="controls-hint">
+        左鍵選兵/框選 ｜ 按住右鍵拖曳＝拉出方陣寬度與朝向 ｜ 右鍵敵軍＝攻擊 ｜ WASD平移・QE旋轉・滾輪縮放 ｜ 空白鍵暫停
+      </div>
+    </aside>
+
+    <!-- Bottom Command Deck -->
+    <footer id="battle-bottom-hud" class="battle-bottom-hud">
+      <!-- Left: Selected Unit Inspector -->
+      <div id="battle-unit-inspector" class="unit-inspector">
+        <div class="inspector-empty">點選下方兵牌或戰場部隊檢視戰況與地形加成</div>
+      </div>
+
+      <!-- Center: Vertical Washi Unit Cards -->
+      <div id="battle-unit-cards" class="battle-unit-cards" aria-label="我軍部隊兵牌列"></div>
+
+      <!-- Right: Tactical Orders & Ability -->
+      <div id="battle-orders-panel" class="battle-orders-panel">
+        <div class="orders-grid">
+          <button id="btn-order-run" class="order-btn" type="button" title="疾行移動（消耗體力）">🏃 疾行</button>
+          <button id="btn-order-guard" class="order-btn" type="button" title="堅守陣地，不主動追擊潰敵">🛡️ 堅守</button>
+          <button id="btn-order-skirmish" class="order-btn" type="button" title="遠程部隊遇敵逼近時自動後撤拉開距離">🏹 迴避</button>
+          <button id="btn-order-halt" class="order-btn" type="button" title="立即停止當前移動或攻擊">✋ 待命</button>
+        </div>
+        <button id="btn-unit-ability" class="vermilion-gold-btn ability-btn" type="button" title="發動所選部隊專屬技能">
+          🔥 部隊技能
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       MODALS (CAMPAIGN, PRE-BATTLE, POST-BATTLE, ENCYCLOPEDIA)
+       ========================================================= -->
+
+  <!-- Arts (Bushido & Chi) Modal -->
+  <div id="arts-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="藝道研發">
+    <div class="modal-dialog washi-modal arts-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-crest">☯️</span>
+          <div>
+            <h3>文武藝道・科技研發</h3>
+            <p class="modal-subtitle">研習武士道（兵法）與治國之道（農商），強化氏族根基</p>
+          </div>
+        </div>
+        <button id="btn-close-arts" class="modal-close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="arts-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Diplomacy Modal -->
+  <div id="diplomacy-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="諸侯外交">
+    <div class="modal-dialog washi-modal diplomacy-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-crest">📜</span>
+          <div>
+            <h3>戰國合縱連橫・大名外交</h3>
+            <p class="modal-subtitle">締結通商協定、同盟、和談或正式宣戰</p>
+          </div>
+        </div>
+        <button id="btn-close-diplomacy" class="modal-close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="diplomacy-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Campaign Event Modal -->
+  <div id="campaign-event-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
+    <div class="modal-dialog washi-scroll-dialog event-dialog">
+      <div class="scroll-roller top" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 id="event-modal-title">戰國急報</h3>
+      </div>
+      <div id="event-modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="btn-event-modal-ok" class="vermilion-gold-btn" type="button">領命・謹記於心</button>
+      </div>
+      <div class="scroll-roller bottom" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Pre-Battle Scroll Modal -->
+  <div id="prebattle-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="prebattle-title">
+    <div class="modal-dialog washi-scroll-dialog prebattle-dialog">
+      <div class="scroll-roller top" aria-hidden="true"></div>
+      <div class="prebattle-header">
+        <div class="prebattle-kicker">兩軍對壘・陣前軍議</div>
+        <h2 id="prebattle-title">決戰前夕</h2>
+        <p id="prebattle-subtitle" class="prebattle-subtitle">地形、季節與雙方軍勢預估</p>
+      </div>
+
+      <div class="prebattle-bop-section">
+        <div class="bop-labels">
+          <span>我方勝算</span>
+          <span>戰力天平</span>
+          <span>敵方戰力</span>
+        </div>
+        <div id="prebattle-balance-bar" class="prebattle-balance-bar">
+          <div id="prebattle-power-player" class="prebattle-power-player" style="width: 50%;"></div>
+          <div id="prebattle-power-enemy" class="prebattle-power-enemy" style="width: 50%;"></div>
+        </div>
+      </div>
+
+      <div class="prebattle-columns">
+        <div id="prebattle-player-side" class="prebattle-side player-side"></div>
+        <div class="prebattle-vs" aria-hidden="true">對陣</div>
+        <div id="prebattle-enemy-side" class="prebattle-side enemy-side"></div>
+      </div>
+
+      <div class="prebattle-actions">
+        <button id="btn-fight-3d-battle" class="vermilion-gold-btn cta-large" type="button">
+          ⚔️ 親自指揮 3D 合戰
+        </button>
+        <button id="btn-autoresolve-battle" class="gold-outline-btn" type="button">
+          🎲 委任自動作戰
+        </button>
+        <button id="btn-retreat-battle" class="lacquer-btn" type="button">
+          🏳️ 撤軍
+        </button>
+      </div>
+      <div class="scroll-roller bottom" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Post-Battle Result Modal -->
+  <div id="postbattle-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="postbattle-title">
+    <div class="modal-dialog washi-scroll-dialog postbattle-dialog">
+      <div class="scroll-roller top" aria-hidden="true"></div>
+      <div class="postbattle-header">
+        <h2 id="postbattle-title">大獲全勝！</h2>
+        <p id="postbattle-subtitle" class="postbattle-subtitle">戰果奏報與傷亡清冊</p>
+      </div>
+
+      <div id="postbattle-summary" class="postbattle-summary"></div>
+
+      <div class="postbattle-actions">
+        <button id="btn-postbattle-chase" class="gold-outline-btn" type="button">
+          🐎 繼續追擊潰軍
+        </button>
+        <button id="btn-postbattle-continue" class="vermilion-gold-btn cta-large" type="button">
+          🏯 結束合戰・凱旋
+        </button>
+      </div>
+      <div class="scroll-roller bottom" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Encyclopedia Modal (populated/managed by js/encyclopedia.js) -->
+  <div id="encyclopedia-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="幕府兵法百科">
+    <div class="modal-dialog washi-modal encyclopedia-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-crest">📜</span>
+          <div>
+            <h3>戰國兵法百科全書</h3>
+            <p class="modal-subtitle">諸兵種詳解、城下町普請、藝道與實戰兵法</p>
+          </div>
+        </div>
+        <button id="btn-close-encyclopedia" class="modal-close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="encyclopedia-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
